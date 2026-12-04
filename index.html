@@ -2,25 +2,59 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b2c26" />
-    <meta name="description" content="Aurora OdontoPrime: odontologia de alta precisão com escuta atenta, cuidado integrado e um plano pensado para você." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- A Content-Security-Policy é injetada no build pelo vite.config.ts. -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=()" />
+
+    <title>Aurora OdontoPrime | Odontologia de alta precisão e cuidado humano</title>
     <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-HhmC8+fIELWxgfXi7yze1bI0FK6UiLfAOUqN79nX16w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://images.pexels.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' ws://localhost:* ws://127.0.0.1:*; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'"
+      name="description"
+      content="Aurora OdontoPrime: odontologia de alta precisão com escuta atenta, planejamento digital e um plano pensado para você. Implantes, lentes e alinhadores."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+    <meta name="theme-color" content="#0b2c26" />
+    <meta name="color-scheme" content="light" />
+    <link rel="canonical" href="https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/" />
+
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./site.webmanifest" />
+
+    <!-- Open Graph / redes sociais -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Aurora OdontoPrime" />
+    <meta property="og:title" content="Aurora OdontoPrime | Um novo jeito de cuidar do seu sorriso" />
+    <meta
+      property="og:description"
+      content="Odontologia de alta precisão, com escuta atenta e um plano pensado para você."
     />
-    <title>Aurora OdontoPrime | Um novo jeito de cuidar do seu sorriso</title>
+    <meta property="og:url" content="https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/" />
+    <meta property="og:image" content="https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/images/aurora-hero.jpg" />
+    <meta property="og:image:width" content="1672" />
+    <meta property="og:image:height" content="941" />
+    <meta property="og:image:alt" content="Paciente conversa sorrindo com uma dentista em uma clínica acolhedora." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" as="image" href="./images/aurora-hero.jpg" fetchpriority="high" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Dentist",
+        "name": "Aurora OdontoPrime",
+        "description": "Odontologia de alta precisão com escuta atenta e cuidado integrado.",
+        "url": "https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/",
+        "image": "https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/images/aurora-hero.jpg",
+        "medicalSpecialty": ["Dentistry"]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p>
+        A Aurora OdontoPrime precisa de JavaScript habilitado para exibir esta página.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

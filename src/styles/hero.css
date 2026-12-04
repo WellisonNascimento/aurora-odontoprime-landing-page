@@ -1,0 +1,320 @@
+/* Hero e aviso de privacidade. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: max(640px, 100svh);
+  max-height: 1080px;
+  overflow: hidden;
+  color: var(--color-on-dark);
+  background: var(--pine-900);
+}
+
+.hero-image,
+.hero-wash,
+.hero-network {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-image {
+  z-index: 0;
+  object-fit: cover;
+  object-position: 55% 50%;
+  animation: hero-photo-enter 1.6s var(--ease-out) both;
+}
+
+.hero-wash {
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(6, 30, 25, 0.97) 0%, rgba(9, 38, 32, 0.86) 32%, rgba(12, 43, 36, 0.5) 54%, rgba(12, 43, 36, 0.05) 80%),
+    linear-gradient(0deg, rgba(6, 26, 22, 0.55) 0%, transparent 38%, rgba(10, 37, 31, 0.35) 100%);
+}
+
+.hero-network {
+  z-index: 2;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.hero-shell {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  min-height: inherit;
+  max-height: inherit;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100% - 2 * var(--gutter), 1320px);
+  margin-inline: auto;
+  padding-top: calc(var(--header-h) + var(--space-10));
+  padding-bottom: var(--space-16);
+}
+
+.hero-copy {
+  max-width: 40rem;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgba(236, 220, 189, 0.28);
+  border-radius: var(--radius-pill);
+  color: var(--gold-300);
+  background: rgba(6, 30, 25, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: rise-in 800ms 200ms both;
+}
+
+.hero-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold-500);
+  box-shadow: 0 0 0 4px rgba(216, 189, 140, 0.2);
+}
+
+.hero h1 {
+  max-width: 13em;
+  color: var(--color-on-dark);
+  font-family: var(--font-display);
+  font-size: clamp(2.9rem, 1.6rem + 4.6vw, 5.4rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  animation: rise-in 850ms 320ms both;
+}
+
+.hero h1 em {
+  color: var(--gold-500);
+  font-style: italic;
+}
+
+.hero-intro {
+  max-width: 31rem;
+  margin-top: var(--space-6);
+  color: var(--color-on-dark-muted);
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  text-wrap: pretty;
+  animation: rise-in 850ms 440ms both;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  margin-top: var(--space-10);
+  animation: rise-in 850ms 560ms both;
+}
+
+.hero-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-on-dark);
+  color: var(--color-on-dark-muted);
+  font-size: var(--text-sm);
+  animation: rise-in 850ms 680ms both;
+}
+
+.hero-highlights li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hero-highlights svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold-500);
+}
+
+.scroll-cue {
+  position: absolute;
+  bottom: var(--space-8);
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  color: var(--color-on-dark-subtle);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color var(--duration-fast) ease;
+  animation: fade-in 900ms 900ms both;
+}
+
+.scroll-cue:hover {
+  color: var(--color-on-dark);
+}
+
+.scroll-cue__line {
+  position: relative;
+  width: 40px;
+  height: 1px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.scroll-cue__line::after {
+  position: absolute;
+  inset: 0;
+  background: var(--gold-500);
+  content: "";
+  animation: line-sweep 2.2s ease-in-out infinite;
+}
+
+@keyframes hero-photo-enter {
+  from {
+    opacity: 0.4;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes line-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  55%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+@media (max-height: 760px) and (min-width: 861px) {
+  .hero-highlights {
+    margin-top: var(--space-8);
+  }
+
+  .scroll-cue {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero-image {
+    object-position: 62% center;
+  }
+
+  .hero-wash {
+    background:
+      linear-gradient(90deg, rgba(6, 30, 25, 0.94) 0%, rgba(9, 38, 32, 0.8) 60%, rgba(12, 43, 36, 0.4) 100%),
+      linear-gradient(0deg, rgba(6, 26, 22, 0.7) 0%, transparent 50%, rgba(10, 37, 31, 0.4) 100%);
+  }
+
+  .hero-shell {
+    justify-content: flex-end;
+    padding-bottom: var(--space-12);
+  }
+
+  .scroll-cue {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-badge__brand {
+    display: none;
+  }
+
+  .hero-intro {
+    font-size: var(--text-md);
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions .text-link {
+    justify-content: center;
+  }
+
+  .hero-highlights {
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-8);
+  }
+}
+
+/* ---------- Aviso de privacidade ---------- */
+.privacy-notice {
+  color: var(--color-on-dark-muted);
+  background: #163a32;
+}
+
+.privacy-notice__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 64px;
+  padding-block: var(--space-2);
+}
+
+.privacy-notice__icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: var(--gold-500);
+}
+
+.privacy-notice p {
+  flex: 1;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.privacy-notice a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  min-height: 44px;
+  color: var(--gold-400);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: color var(--duration-fast) ease;
+}
+
+.privacy-notice a:hover {
+  color: var(--color-on-dark);
+}
+
+.privacy-notice a svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 640px) {
+  .privacy-notice__inner {
+    gap: var(--space-3);
+  }
+
+  .privacy-notice p {
+    font-size: var(--text-xs);
+  }
+
+  .privacy-notice a {
+    display: none;
+  }
+}
