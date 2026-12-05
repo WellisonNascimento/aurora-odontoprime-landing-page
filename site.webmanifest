@@ -4,7 +4,7 @@
   "lang": "pt-BR",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f8f7f2",
-  "theme_color": "#0b2c26",
+  "background_color": "#f3f6fb",
+  "theme_color": "#1f62d6",
   "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
