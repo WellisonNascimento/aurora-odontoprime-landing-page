@@ -10,11 +10,19 @@ export type Treatment = {
 };
 
 export const navLinks = [
+  { href: "#inicio", label: "Início" },
+  { href: "#sobre", label: "Sobre" },
   { href: "#especialidades", label: "Especialidades" },
-  { href: "#experiencia", label: "Nossa essência" },
   { href: "#historias", label: "Histórias" },
   { href: "#duvidas", label: "Dúvidas" },
 ] as const;
+
+/** Números verificáveis desta demonstração (nada de métricas inventadas). */
+export const stats = [
+  { value: "3", label: "Especialidades integradas" },
+  { value: "100%", label: "Planos com planejamento digital" },
+  { value: "0", label: "Cookies ou dados salvos" },
+];
 
 export const treatments: Treatment[] = [
   {
@@ -49,12 +57,6 @@ export const interestOptions: { value: Interest; label: string }[] = [
   { value: "lentes", label: "Lentes em resina ou porcelana" },
   { value: "alinhadores", label: "Alinhadores invisíveis" },
   { value: "outro", label: "Outro assunto" },
-];
-
-export const experienceSteps = [
-  { title: "Escuta com tempo", text: "Entendemos o que você busca e o que importa na sua rotina." },
-  { title: "Plano explicado", text: "Apresentamos possibilidades, etapas e alternativas com clareza." },
-  { title: "Acompanhamento próximo", text: "Seguimos ao seu lado durante o cuidado e em cada retorno." },
 ];
 
 export const pillars = [
@@ -109,7 +111,48 @@ export const faqs = [
   },
 ];
 
+/** Fotos reaproveitadas em miniaturas e avatares decorativos. */
+export const galleryIds = [5355723, 6627575, 32852534, 28407749] as const;
+
 export const LGPD_URL = "https://www.gov.br/anpd/pt-br";
+
+export const SITE_URL = "https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/";
+
+export type ClinicAddress = {
+  street: string;
+  district: string;
+  city: string;
+  state: string;
+  postalCode: string;
+};
+
+export type ClinicInfo = {
+  name: string;
+  description: string;
+  telephone: string | null;
+  email: string | null;
+  address: ClinicAddress | null;
+  /** Formato schema.org, ex.: "Mo-Fr 08:00-19:00". */
+  openingHours: string[];
+  /** Registro do responsável técnico, ex.: "CRO-SP 12345". */
+  responsibleCro: string | null;
+};
+
+/**
+ * Dados de contato e de SEO local. Preencha com os dados REAIS da clínica:
+ * o bloco "Contato" do rodapé e os campos do schema `Dentist` só aparecem
+ * quando estes valores existem (nada é inventado).
+ */
+export const clinic: ClinicInfo = {
+  name: "Aurora OdontoPrime",
+  description:
+    "Clínica odontológica com implantes, lentes de contato dental e alinhadores invisíveis, planejamento digital e escuta atenta.",
+  telephone: null,
+  email: null,
+  address: null,
+  openingHours: [],
+  responsibleCro: null,
+};
 
 /** Gera URL e srcset responsivos para uma foto do Pexels. */
 export function pexelsSrc(id: number, ratio: number, widths: number[]) {

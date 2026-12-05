@@ -94,7 +94,7 @@ main:focus {
 
 ::selection {
   color: var(--pine-900);
-  background: var(--gold-300);
+  background: var(--teal-200);
 }
 
 .visually-hidden {
@@ -158,18 +158,23 @@ main:focus {
   }
 }
 
-/* Revelação no scroll */
+/* Revelação no scroll: o bloco entra desfocado e ganha nitidez (efeito do vídeo de referência). */
 .has-js [data-reveal] {
-  opacity: 0;
-  transform: translateY(24px);
+  opacity: 0.25;
+  filter: blur(18px);
+  transform: translateY(36px) scale(0.985);
   transition:
-    opacity var(--duration-slow) ease,
-    transform var(--duration-slow) var(--ease-out);
+    opacity 900ms var(--ease-out),
+    filter 1000ms var(--ease-out),
+    transform 1000ms var(--ease-out);
+  will-change: filter, opacity, transform;
 }
 
 .has-js [data-reveal].is-visible {
   opacity: 1;
+  filter: none;
   transform: none;
+  will-change: auto;
 }
 
 @keyframes rise-in {
@@ -213,6 +218,7 @@ main:focus {
 
   .has-js [data-reveal] {
     opacity: 1;
+    filter: none;
     transform: none;
   }
 }

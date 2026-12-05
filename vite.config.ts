@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { structuredDataJson } from "./src/lib/structuredData";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,10 +44,25 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** Injeta o JSON-LD (Dentist + FAQPage) gerado do conteúdo, em dev e no build. */
+function structuredData(): Plugin {
+  return {
+    name: "aurora:structured-data",
+    transformIndexHtml: () => [
+      {
+        tag: "script",
+        attrs: { type: "application/ld+json" },
+        children: structuredDataJson(),
+        injectTo: "head",
+      },
+    ],
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: "./",
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), structuredData()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "src") },
   },

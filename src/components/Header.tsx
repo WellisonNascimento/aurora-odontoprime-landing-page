@@ -14,16 +14,41 @@ export function BrandLockup({ footer = false }: { footer?: boolean }) {
     >
       <ToothMark />
       <span className="brand-lockup__type">
-        <span>Aurora</span>
-        <strong>OdontoPrime</strong>
+        Aurora<span>OdontoPrime</span>
       </span>
     </a>
   );
 }
 
+/** Marca o link da seção que ocupa o meio da viewport. */
+function useActiveSection() {
+  const [active, setActive] = useState<string>(navLinks[0].href);
+
+  useEffect(() => {
+    const sections = navLinks
+      .map((link) => document.querySelector<HTMLElement>(link.href))
+      .filter((section): section is HTMLElement => section !== null);
+    if (!sections.length || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(`#${entry.target.id}`);
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  return active;
+}
+
 export function Header({ onBook }: HeaderProps) {
   const [open, setOpen] = useState(false);
   const scrolled = useScrolledPast(24);
+  const active = useActiveSection();
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -39,7 +64,7 @@ export function Header({ onBook }: HeaderProps) {
     const onPointer = (event: PointerEvent) => {
       if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
     };
-    const desktop = window.matchMedia("(min-width: 861px)");
+    const desktop = window.matchMedia("(min-width: 921px)");
     const onBreakpoint = () => desktop.matches && setOpen(false);
 
     document.addEventListener("keydown", onKey);
@@ -76,24 +101,32 @@ export function Header({ onBook }: HeaderProps) {
         </button>
 
         <nav className={`primary-nav${open ? " is-open" : ""}`} id="primary-navigation" aria-label="Navegação principal">
-          <ul className="primary-nav__links">
+          <ul className="nav-pill">
             {navLinks.map((link) => (
               <li key={link.href}>
-                <a href={link.href} onClick={close}>
+                <a
+                  href={link.href}
+                  className={active === link.href ? "is-active" : undefined}
+                  aria-current={active === link.href ? "location" : undefined}
+                  onClick={close}
+                >
                   {link.label}
                 </a>
               </li>
             ))}
           </ul>
           <button
-            className="button button--outline-light button--sm header-cta"
+            className="pill-button pill-button--light header-cta"
             type="button"
             onClick={() => {
               close();
               onBook();
             }}
           >
-            Pré-agendar avaliação <ArrowIcon diagonal />
+            Agendar avaliação
+            <span className="pill-button__icon" aria-hidden="true">
+              <ArrowIcon diagonal />
+            </span>
           </button>
         </nav>
       </div>

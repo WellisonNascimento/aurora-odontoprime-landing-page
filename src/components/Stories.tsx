@@ -1,94 +1,73 @@
-import { useState, type KeyboardEvent } from "react";
-import { stories } from "../data/content";
-import { Eyebrow } from "./Eyebrow";
+import { useRef } from "react";
+import { galleryIds, pexelsSrc, stories } from "../data/content";
 import { ArrowIcon } from "./icons";
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 export function Stories() {
-  const [active, setActive] = useState(0);
-  const move = (direction: number) => setActive((current) => (current + direction + stories.length) % stories.length);
-  const story = stories[active];
+  const trackRef = useRef<HTMLUListElement>(null);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") move(-1);
-    if (event.key === "ArrowRight") move(1);
+  const move = (direction: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollBy({ left: direction * track.clientWidth * 0.5, behavior: reduce ? "auto" : "smooth" });
   };
 
   return (
-    <section className="stories section section--bordered" id="historias" aria-labelledby="stories-title">
-      <div className="container split-layout">
-        <div className="split-layout__intro" data-reveal>
-          <Eyebrow index="05">Experiências de cuidado</Eyebrow>
-          <h2 className="display-title display-title--md" id="stories-title">
-            Acolher também <em>transforma.</em>
-          </h2>
-          <p className="body-muted">
-            Um bom atendimento começa com atenção, conversa aberta e respeito às escolhas de cada pessoa.
-          </p>
-        </div>
-
-        <div
-          className="story-carousel"
-          data-reveal
-          role="region"
-          aria-roledescription="carrossel"
-          aria-label="Relatos demonstrativos"
-          onKeyDown={onKeyDown}
-        >
-          <div className="story-carousel__topline">
-            <span className="story-kicker">Prévia editorial</span>
-            <span className="story-counter" aria-hidden="true">
-              {pad(active + 1)} <i>/</i> {pad(stories.length)}
-            </span>
+    <section className="stories section" id="historias" aria-labelledby="stories-title">
+      <div className="container">
+        <div className="stories__head" data-reveal>
+          <div>
+            <p className="label-line">Experiências de cuidado</p>
+            <h2 className="section-heading" id="stories-title">
+              Depoimentos: acolher também transforma
+            </h2>
           </div>
-
-          <div
-            className="story-content"
-            key={active}
-            role="group"
-            aria-roledescription="relato"
-            aria-label={`${active + 1} de ${stories.length}`}
-            aria-live="polite"
-          >
-            <span className="quote-mark" aria-hidden="true">
-              “
-            </span>
-            <blockquote>{story.quote}</blockquote>
-            <div className="story-attribution">
-              <span className="story-attribution__line" aria-hidden="true" />
-              <span>{story.context}</span>
-              <span className="story-demo-label">Relato demonstrativo</span>
-            </div>
-          </div>
-
-          <div className="story-carousel__controls">
-            <div className="story-dots">
-              {stories.map((item, index) => (
-                <button
-                  key={item.context}
-                  type="button"
-                  className={`story-dot${index === active ? " is-active" : ""}`}
-                  aria-label={`Ver relato ${index + 1}`}
-                  aria-current={index === active ? "true" : undefined}
-                  onClick={() => setActive(index)}
-                />
-              ))}
-            </div>
-            <div className="story-arrows">
-              <button className="icon-button icon-button--outline-light" type="button" onClick={() => move(-1)} aria-label="Ver relato anterior">
+          <div className="stories__aside">
+            <p className="section-sub">
+              Um bom atendimento começa com atenção, conversa aberta e respeito às escolhas de cada pessoa.
+            </p>
+            <div className="stories__arrows">
+              <button className="circle-button" type="button" onClick={() => move(-1)} aria-label="Ver relatos anteriores">
                 <ArrowIcon className="is-flipped" />
               </button>
-              <button className="icon-button icon-button--outline-light" type="button" onClick={() => move(1)} aria-label="Ver próximo relato">
+              <button className="circle-button circle-button--blue" type="button" onClick={() => move(1)} aria-label="Ver próximos relatos">
                 <ArrowIcon />
               </button>
             </div>
           </div>
-          <p className="story-disclaimer">
-            Textos ilustrativos para demonstrar o carrossel. Avaliações reais só devem ser publicadas com autorização.
-          </p>
         </div>
       </div>
+
+      <ul className="stories__track" ref={trackRef} data-reveal aria-label="Relatos demonstrativos">
+        {stories.flatMap((story, index) => {
+          const photo = pexelsSrc(galleryIds[(index + 1) % galleryIds.length], 1.15, [320, 480]);
+          return [
+            <li className="story-photo" key={`p-${story.context}`} aria-hidden="true">
+              <img src={photo.src} srcSet={photo.srcSet} sizes="260px" alt="" width={480} height={417} loading="lazy" decoding="async" />
+              <span>{story.context}</span>
+            </li>,
+            <li className="story-quote" key={`q-${story.context}`}>
+              <span className="story-quote__mark" aria-hidden="true">
+                “
+              </span>
+              <blockquote>{story.quote}</blockquote>
+              <p className="story-quote__who">
+                <span className="story-quote__avatar" aria-hidden="true">
+                  {story.context.charAt(0)}
+                </span>
+                <span>
+                  <strong>{story.context}</strong>
+                  Relato demonstrativo
+                </span>
+              </p>
+            </li>,
+          ];
+        })}
+      </ul>
+
+      <p className="footnote container">
+        Textos ilustrativos para demonstrar o carrossel. Avaliações reais só devem ser publicadas com autorização.
+      </p>
     </section>
   );
 }

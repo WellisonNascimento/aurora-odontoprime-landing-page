@@ -26,6 +26,44 @@ export function ToothMark({ className = "tooth-mark" }: IconProps) {
   );
 }
 
+/** Dente em "3D" (SVG com gradientes), usado como peça central decorativa. */
+export function Tooth3D({ className = "tooth-3d" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 200 230" aria-hidden="true">
+      <defs>
+        <linearGradient id="tooth-body" x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.55" stopColor="#eef2f7" />
+          <stop offset="1" stopColor="#c9d3df" />
+        </linearGradient>
+        <radialGradient id="tooth-shine" cx="0.32" cy="0.22" r="0.35">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="tooth-shade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="1" stopColor="#9fb0c4" stopOpacity="0.45" />
+        </linearGradient>
+        <filter id="tooth-drop" x="-30%" y="-20%" width="160%" height="150%">
+          <feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#1f3b66" floodOpacity="0.18" />
+        </filter>
+      </defs>
+      <g filter="url(#tooth-drop)">
+        <path
+          d="M42 34C40 12 70 6 100 20c30-14 60-8 58 14 8 30 2 58-8 80-6 30-10 70-22 94-6 12-19 10-21-4-3-24-3-48-7-60-4 12-4 36-7 60-2 14-15 16-21 4-12-24-16-64-22-94-10-22-16-50-8-80Z"
+          fill="url(#tooth-body)"
+        />
+        <path
+          d="M42 34C40 12 70 6 100 20c30-14 60-8 58 14 8 30 2 58-8 80-6 30-10 70-22 94-6 12-19 10-21-4-3-24-3-48-7-60-4 12-4 36-7 60-2 14-15 16-21 4-12-24-16-64-22-94-10-22-16-50-8-80Z"
+          fill="url(#tooth-shade)"
+        />
+        <ellipse cx="78" cy="56" rx="36" ry="30" fill="url(#tooth-shine)" />
+        <path d="M100 22c-4 10-4 20 0 30" stroke="#d7dfe9" strokeWidth="3" fill="none" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
 export function ShieldIcon({ className }: IconProps) {
   return (
     <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none">
