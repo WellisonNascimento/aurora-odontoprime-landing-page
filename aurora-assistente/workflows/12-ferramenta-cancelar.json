@@ -1,0 +1,235 @@
+{
+  "id": "auroraCancelar12",
+  "name": "Aurora | Ferramenta: cancelar",
+  "description": "Entradas: id_evento, chat_id. Só apaga o evento se ele for futuro e pertencer a esse chat_id.",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "id_evento",
+              "type": "string"
+            },
+            {
+              "name": "chat_id",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "81e36455-42be-4b44-a3aa-c39b40e881df",
+      "name": "Pedido de cancelamento",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $json.id_evento || 'inexistente' }}",
+        "options": {}
+      },
+      "id": "974f7d90-e7f1-4786-a2ef-c04da664ea77",
+      "name": "Buscar evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "810ee3b3-b447-4208-a9d3-ad7bb55c4f57",
+              "leftValue": "={{ $json.status !== 'cancelled' && (String($json.description || '').match(/chat_id:\\s*(-?\\d+)/) || [])[1] === String($('Pedido de cancelamento').first().json.chat_id) && DateTime.fromISO(($json.start || {}).dateTime || ($json.start || {}).date || '') > $now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c5e39d31-8bb7-4a94-adde-d6ea2909f683",
+      "name": "É do paciente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $('Buscar evento').first().json.id }}",
+        "options": {
+          "sendUpdates": "none"
+        }
+      },
+      "id": "e910dd4b-ffea-4f43-af54-89157de21584",
+      "name": "Apagar evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ef5590f8-2376-407e-aa17-a77d0c4fd340",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "5121820c-a002-4945-a060-9d37dc1040a4",
+              "name": "mensagem",
+              "value": "=Consulta de {{ DateTime.fromISO($('Buscar evento').first().json.start.dateTime).setZone('America/Sao_Paulo').setLocale('pt-BR').toFormat(\"cccc, dd/LL 'às' HH:mm\") }} cancelada. O horário ficou livre.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d763ed6e-ea19-4417-a87b-3b6ae25e14d9",
+      "name": "Consulta cancelada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c26763e-6879-4f15-aba7-8101bbe7fd2c",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "9dc8bfc3-d534-4a21-a1ef-4272f689bcc1",
+              "name": "motivo",
+              "value": "Não encontrei essa consulta entre as consultas futuras deste paciente. Use buscar_consulta para ver as consultas.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a578ab57-4745-4dc7-aade-57c66dad8bed",
+      "name": "Não foi possível cancelar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Pedido de cancelamento": {
+      "main": [
+        [
+          {
+            "node": "Buscar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar evento": {
+      "main": [
+        [
+          {
+            "node": "É do paciente?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Não foi possível cancelar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É do paciente?": {
+      "main": [
+        [
+          {
+            "node": "Apagar evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Não foi possível cancelar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apagar evento": {
+      "main": [
+        [
+          {
+            "node": "Consulta cancelada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

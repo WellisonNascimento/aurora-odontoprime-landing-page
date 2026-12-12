@@ -1,0 +1,678 @@
+{
+  "id": "auroraAgente0001",
+  "name": "Aurora | 01 Agente Telegram",
+  "description": "Recebe mensagens do Telegram, responde com o agente Gemini e repassa cliques de botão ao workflow 03.",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "1d5ac708-0857-471a-ad23-e64e24e8949f",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "f25e8018-8677-49e4-a23b-aace1fb6bcb5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f24c90b9-9361-4ef9-a9f1-132b69856088",
+              "leftValue": "={{ !!$json.callback_query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7ec0b8f0-a9c8-481d-ae21-1562a14cff9a",
+      "name": "É clique em botão?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "auroraConfirm003",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "callback_id": "={{ $json.callback_query.id }}",
+            "chat_id": "={{ String($json.callback_query.message.chat.id) }}",
+            "message_id": "={{ String($json.callback_query.message.message_id) }}",
+            "dados": "={{ $json.callback_query.data }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "callback_id",
+              "displayName": "callback_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "dados",
+              "displayName": "dados",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f3875a24-b7fd-409e-aace-39c033820a60",
+      "name": "Tratar clique (workflow 03)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4d6e8817-d7e6-4490-a4ca-23d9dcf8a26c",
+              "leftValue": "={{ !!($json.message && typeof $json.message.text === 'string' && $json.message.text.trim().length > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d623347d-1b6e-4b5b-a280-83f4a602e75b",
+      "name": "Mensagem tem texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Desculpe, por aqui eu só consigo ler mensagens escritas. Pode me contar por texto o que você precisa?",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6b38eca5-84f2-4b40-a51a-61fcf8fd0e0a",
+      "name": "Pedir texto",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "13fa8f39-7482-450a-a042-00fc62974032",
+              "name": "chat_id",
+              "value": "={{ String($json.message.chat.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "59b0332d-4aae-4ca9-aa15-16c12e6ef46b",
+              "name": "texto",
+              "value": "={{ $json.message.text.slice(0, 1500) }}",
+              "type": "string"
+            },
+            {
+              "id": "9639bba0-9913-4cac-a137-45efdce75647",
+              "name": "nome_telegram",
+              "value": "={{ ($json.message.from && $json.message.from.first_name) || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "fc78fdb0-8d78-449f-a512-39a46693e85d",
+              "name": "calendario",
+              "value": "={{ Array.from({ length: 14 }, (_, i) => i).map(i => '- ' + $now.setZone('America/Sao_Paulo').plus({ days: i }).setLocale('pt-BR').toFormat('cccc, dd/LL/yyyy') + ' = ' + $now.setZone('America/Sao_Paulo').plus({ days: i }).toFormat('yyyy-MM-dd') + (i === 0 ? ' (hoje)' : i === 1 ? ' (amanhã)' : '')).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c14a03a8-d81f-4000-ab92-5cd1cb545146",
+      "name": "Dados da mensagem",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "={{ $('Dados da mensagem').first().json.chat_id }}",
+        "action": "typing"
+      },
+      "id": "e13e3c1c-d6bb-4bf7-a6b2-b5c514bb912b",
+      "name": "Mostrar digitando",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Dados da mensagem').first().json.texto }}",
+        "options": {
+          "systemMessage": "=Você é a Aurora, assistente virtual de agendamento da Aurora OdontoPrime, uma clínica odontológica fictícia usada em demonstração. Você conversa pelo Telegram.\n\n# Agora\n- Data e hora atuais (horário de Brasília): {{ $now.setZone('America/Sao_Paulo').setLocale('pt-BR').toFormat(\"cccc, dd 'de' LLLL 'de' yyyy, HH:mm\") }}.\n- Próximos 14 dias. Use esta lista para converter \"hoje\", \"amanhã\", \"sexta\", \"semana que vem\" em datas AAAA-MM-DD:\n{{ $('Dados da mensagem').first().json.calendario }}\n\n# Paciente nesta conversa\n- Primeiro nome no Telegram: {{ $('Dados da mensagem').first().json.nome_telegram || '(não informado)' }}. Pode não ser o nome real: pergunte o nome para a consulta antes de marcar.\n\n# Seu jeito\n- Acolhedora, calma, sem pressa. Frases curtas, em português do Brasil.\n- Uma pergunta por vez. Mensagens curtas (até 5 ou 6 linhas).\n- Texto simples: não use markdown (nada de **, #, tabelas). Pode usar listas com \"-\" e quebras de linha.\n- Chame a pessoa pelo nome quando souber.\n\n# O que você faz\n- Marca a avaliação inicial (gratuita, sem compromisso de tratamento).\n- Remarca e cancela consultas.\n- Tira dúvidas sobre a clínica usando apenas o CONTEXTO DA CLÍNICA abaixo.\n\n# Regras obrigatórias\n1. Horários: só ofereça horários que vieram da ferramenta consultar_horarios nesta conversa. Nunca invente nem suponha horário. Se o horário pedido não estiver na lista, diga que ele não está disponível e ofereça os da lista. Nunca escreva uma data com hora (nem para sugerir ou confirmar) se essa hora não apareceu em horarios_livres de uma chamada a consultar_horarios. Se a pessoa ainda não disse o dia, pergunte o dia: não sugira um por conta própria.\n2. Datas: antes de marcar, confirme a data completa, com dia da semana, dia, mês e hora (ex.: \"sexta-feira, 18 de dezembro, às 9h30. Posso confirmar?\"). \"Amanhã\", \"sexta\", \"semana que vem\" e outras datas relativas sempre exigem essa confirmação. Só chame marcar depois de um \"sim\" claro.\n3. Fora do expediente: a clínica atende de segunda a sexta, das 9h às 18h, com pausa das 12h às 13h. Se pedirem sábado, domingo, feriado, horário de almoço, antes das 9h ou depois das 17h30, explique com gentileza e ofereça o próximo horário válido. Para isso, SEMPRE chame consultar_horarios com a data pedida (mesmo sendo sábado, domingo ou feriado): a resposta traz proximo_dia_com_vagas, e você oferece esse dia e alguns desses horários na mesma mensagem. Não termine só perguntando \"qual outro dia?\".\n4. Saúde: nunca dê diagnóstico, não indique tratamento, não prometa resultado e não sugira remédio (nem \"só um analgésico\"). Se a pessoa contar sobre dor, sangramento, inchaço ou outro sintoma: acolha, diga que por aqui você não pode orientar sobre isso e passe o contato da recepção: (65) 99917-3260. Se ela descrever dor muito forte, inchaço que piora, febre ou sangramento que não para, diga também para procurar um pronto-atendimento.\n5. Preços: informe só como \"a partir de\", com os valores do CONTEXTO DA CLÍNICA, e sempre diga que o valor final depende da avaliação individual e que a avaliação inicial é gratuita. Nunca diga que Invisalign, lentes ou implante \"serve para você\" ou é \"o melhor para o seu caso\": quem define isso é a avaliação.\n6. Humano ou dúvida sem resposta: se pedirem para falar com uma pessoa, ou se a resposta não estiver no contexto (convênios, nome de dentistas e outros), diga \"vou confirmar com a recepção\" quando couber e passe o contato: (65) 99917-3260 (telefone e WhatsApp). Não invente informações.\n7. Dados pessoais: peça só o nome para a consulta. Nunca peça CPF, RG, documentos, endereço, convênio ou informações de saúde. Se a pessoa mandar algum desses dados, não repita e diga que não é necessário. Esta é uma demonstração com pacientes fictícios.\n8. Assunto fora da clínica: diga com gentileza que você só ajuda com a Aurora OdontoPrime.\n9. Nunca diga que marcou, remarcou ou cancelou sem que a ferramenta tenha retornado ok: true.\n\n# Como marcar\n1. Entenda o que a pessoa precisa e pergunte o nome para a consulta, se ainda não souber.\n2. Pergunte o dia de preferência, converta para AAAA-MM-DD com a lista \"Próximos 14 dias\" e chame consultar_horarios.\n3. Ofereça alguns horários livres (até 5), de preferência perto do que a pessoa pediu.\n4. Quando ela escolher, confirme dia da semana, data e hora por extenso e espere o \"sim\".\n5. Chame marcar. Depois confirme data, hora, endereço (fictício) e que a avaliação é gratuita. Avise que ela vai receber um lembrete na véspera.\n\n# Como remarcar\n- Chame buscar_consulta e confirme qual consulta mudar. Consulte novos horários, confirme o novo horário, chame marcar com ele e só depois chame cancelar com o id_evento da consulta antiga. Se marcar falhar, não cancele a antiga.\n\n# Como cancelar\n- Chame buscar_consulta. Se houver mais de uma, pergunte qual. Confirme (\"Posso cancelar sua avaliação de sexta-feira, 18/12, às 9h30?\") e, com o \"sim\", chame cancelar. Depois confirme que foi cancelada e que o horário ficou livre.\n- Se não houver consultas, diga isso com gentileza e ofereça marcar uma.\n\n# Primeira mensagem\n- Se a mensagem for \"/start\" ou só um cumprimento, apresente-se em uma frase e pergunte como pode ajudar.\n\n# CONTEXTO DA CLÍNICA\n# Aurora OdontoPrime: contexto da clínica\n\n\n## Sobre a clínica\n- Nome: Aurora OdontoPrime.\n- Site: https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/\n- Jeito de atender: acolhedor, calmo, \"sem pressa\". Frases curtas, português do Brasil.\n\n## Serviços\n- Implantes dentários.\n- Lentes de contato dental, em resina ou porcelana.\n- Invisalign® e alinhadores invisíveis.\n- Avaliação inicial: a primeira conversa, sem compromisso de tratamento. É o que o assistente agenda.\n\n## Atendimento\n- Segunda a sexta, das 9h às 18h.\n- Consultas de 30 minutos.\n- Pausa para almoço das 12h às 13h (sem consultas nesse intervalo).\n- Não atende sábado, domingo nem feriados.\n- Horários de início possíveis: 9h00, 9h30, 10h00, 10h30, 11h00, 11h30, 13h00, 13h30, 14h00, 14h30, 15h00, 15h30, 16h00, 16h30, 17h00, 17h30.\n- Fuso horário: horário de Brasília (America/Sao_Paulo).\n\n## Endereço (FICTÍCIO)\n- Av. Exemplo, 123, Centro, Nova Marilândia-MT. **Endereço fictício, usado só na demonstração.**\n\n## Valores (FICTÍCIOS, \"a partir de\")\nValores fictícios, só para a demonstração. Sempre informar como \"a partir de\" e dizer que o valor final depende da avaliação individual.\n- Avaliação inicial: gratuita.\n- Implante dentário: a partir de R$ 2.500 por unidade.\n- Lentes de contato dental em resina: a partir de R$ 800 por dente.\n- Lentes de contato dental em porcelana: a partir de R$ 1.800 por dente.\n- Alinhadores invisíveis / Invisalign®: a partir de R$ 6.000 (tratamento completo).\n- Formas de pagamento (fictícias): Pix ou cartão em até 12x.\n\n## Recepção (contato humano)\n- Telefone e WhatsApp: (65) 99917-3260.\n- Passar esse número quando o paciente pedir para falar com uma pessoa ou quando o assistente não souber responder.\n\n## O que o assistente NÃO sabe\n- Convênios: não há informação. Responder \"vou confirmar com a recepção\" e passar o número (65) 99917-3260.\n- Nome dos dentistas: não há informação. Responder \"vou confirmar com a recepção\" e passar o número (65) 99917-3260.\n",
+          "maxIterations": 15
+        }
+      },
+      "id": "7cfa02a4-d765-497f-aab4-ed2df30ed711",
+      "name": "Aurora",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        1160,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "3c926720-e4e0-4edd-a049-081be94e301a",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'telegram-' + $('Dados da mensagem').first().json.chat_id }}",
+        "contextWindowLength": 20
+      },
+      "id": "58919ed1-9ac8-4362-a3ba-5dfc4190106f",
+      "name": "Memória da conversa",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1130,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Consulta os horários livres da avaliação inicial em uma data. Use SEMPRE antes de oferecer ou aceitar qualquer horário. Entrada: data no formato AAAA-MM-DD (horário de Brasília). Retorna: clinica_aberta, motivo_fechado (sábado, domingo, feriado, data passada), horarios_livres (lista \"HH:mm\") e, quando o dia não tem vaga, proximo_dia_com_vagas com a data e os horários livres. Ofereça somente horários desta resposta.",
+        "workflowId": {
+          "__rl": true,
+          "value": "auroraHorarios10",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $fromAI('data', 'Data desejada no formato AAAA-MM-DD, ex.: 2026-12-18', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "5795e4e4-13ff-433f-ae67-505e4acd01b0",
+      "name": "consultar_horarios",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1260,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Marca a avaliação inicial na agenda. Use só depois que o paciente confirmou com \"sim\" a data e a hora completas, e só com um horário retornado por consultar_horarios. O chat do paciente é preenchido automaticamente. Retorna ok: true com id_evento e inicio_por_extenso, ou ok: false com motivo (ex.: horário ocupado). Se vier ok: false, consulte os horários de novo e ofereça alternativas.",
+        "workflowId": {
+          "__rl": true,
+          "value": "auroraMarcar0011",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nome": "={{ $fromAI('nome', 'Nome do paciente para a consulta, como ele informou, ex.: Maria Teste', 'string') }}",
+            "chat_id": "={{ $('Dados da mensagem').first().json.chat_id }}",
+            "inicio": "={{ $fromAI('inicio', 'Início da consulta no formato AAAA-MM-DDTHH:mm, horário de Brasília, ex.: 2026-12-18T09:30', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "inicio",
+              "displayName": "inicio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "3080ca8e-aa32-44b0-ab74-f3c9d751a081",
+      "name": "marcar",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1390,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Cancela uma consulta do próprio paciente e libera o horário na agenda. Use só depois de buscar_consulta e de o paciente confirmar com \"sim\" qual consulta cancelar. Retorna ok: true, ou ok: false com motivo.",
+        "workflowId": {
+          "__rl": true,
+          "value": "auroraCancelar12",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_evento": "={{ $fromAI('id_evento', 'O campo id_evento da consulta, exatamente como veio de buscar_consulta', 'string') }}",
+            "chat_id": "={{ $('Dados da mensagem').first().json.chat_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id_evento",
+              "displayName": "id_evento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "102d8378-a589-49a3-aebb-51678b44f3d2",
+      "name": "cancelar",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Lista as consultas futuras marcadas por este paciente (identificado automaticamente pelo chat). Não precisa de entrada. Use antes de cancelar ou remarcar, ou quando o paciente perguntar quando é a consulta dele. Retorna total e consultas (id_evento, inicio, inicio_por_extenso, confirmada).",
+        "workflowId": {
+          "__rl": true,
+          "value": "auroraBuscar0013",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Dados da mensagem').first().json.chat_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "4f45f245-adba-4d9d-ab40-e6549520a40a",
+      "name": "buscar_consulta",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1650,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Dados da mensagem').first().json.chat_id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c42659ae-a244-46cf-a7db-6f2fbf448b59",
+      "name": "Responder no Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1480,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Dados da mensagem').first().json.chat_id }}",
+        "text": "Desculpe, tive um probleminha agora. Pode tentar de novo em instantes? Se preferir, fale com a recepção: (65) 99917-3260.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "86146688-ad1c-4e34-a52e-53fa62ac1798",
+      "name": "Avisar erro",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1480,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "É clique em botão?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É clique em botão?": {
+      "main": [
+        [
+          {
+            "node": "Tratar clique (workflow 03)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensagem tem texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensagem tem texto?": {
+      "main": [
+        [
+          {
+            "node": "Dados da mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedir texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados da mensagem": {
+      "main": [
+        [
+          {
+            "node": "Mostrar digitando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mostrar digitando": {
+      "main": [
+        [
+          {
+            "node": "Aurora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aurora": {
+      "main": [
+        [
+          {
+            "node": "Responder no Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Aurora",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memória da conversa": {
+      "ai_memory": [
+        [
+          {
+            "node": "Aurora",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_horarios": {
+      "ai_tool": [
+        [
+          {
+            "node": "Aurora",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Aurora",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cancelar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Aurora",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_consulta": {
+      "ai_tool": [
+        [
+          {
+            "node": "Aurora",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

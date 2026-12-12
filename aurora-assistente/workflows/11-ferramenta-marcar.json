@@ -1,0 +1,303 @@
+{
+  "id": "auroraMarcar0011",
+  "name": "Aurora | Ferramenta: marcar",
+  "description": "Entradas: nome, chat_id, inicio (AAAA-MM-DDTHH:mm). Confere o horário de novo e cria \"Avaliação - {nome}\".",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "nome",
+              "type": "string"
+            },
+            {
+              "name": "chat_id",
+              "type": "string"
+            },
+            {
+              "name": "inicio",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "2932d57d-778d-4c26-a57d-3ebb99c0ff76",
+      "name": "Pedido de marcação",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Regras de agenda compartilhadas pelos nós Code dos workflows.\n// O gerador cola este texto no início de cada nó Code que precisa dele.\n// Depende de `DateTime` (Luxon), disponível nos nós Code do n8n.\n\nconst TZ = 'America/Sao_Paulo';\nconst HORARIOS = [\n  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',\n  '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',\n  '16:00', '16:30', '17:00', '17:30',\n];\nconst DURACAO_MIN = 30;\nconst ANTECEDENCIA_MIN = 60; // não oferece horários a menos de 1h de agora\nconst LIMITE_DIAS = 90;      // não agenda além de 90 dias\nconst RE_CHAT_ID = /chat_id:\\s*(-?\\d+)/;\n\nfunction pascoa(ano) {\n  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;\n  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);\n  const g = Math.floor((b - f + 1) / 3);\n  const h = (19 * a + b - d - g + 15) % 30;\n  const i = Math.floor(c / 4), k = c % 4;\n  const l = (32 + 2 * e + 2 * i - h - k) % 7;\n  const m = Math.floor((a + 11 * h + 22 * l) / 451);\n  const mes = Math.floor((h + l - 7 * m + 114) / 31);\n  const dia = ((h + l - 7 * m + 114) % 31) + 1;\n  return DateTime.fromObject({ year: ano, month: mes, day: dia }, { zone: TZ });\n}\n\nfunction feriados(ano) {\n  const lista = {\n    '01-01': 'Confraternização Universal',\n    '04-21': 'Tiradentes',\n    '05-01': 'Dia do Trabalho',\n    '09-07': 'Independência do Brasil',\n    '10-12': 'Nossa Senhora Aparecida',\n    '11-02': 'Finados',\n    '11-15': 'Proclamação da República',\n    '11-20': 'Dia da Consciência Negra',\n    '12-25': 'Natal',\n  };\n  const p = pascoa(ano);\n  lista[p.minus({ days: 48 }).toFormat('LL-dd')] = 'Carnaval';\n  lista[p.minus({ days: 47 }).toFormat('LL-dd')] = 'Carnaval';\n  lista[p.minus({ days: 2 }).toFormat('LL-dd')] = 'Sexta-feira Santa';\n  lista[p.plus({ days: 60 }).toFormat('LL-dd')] = 'Corpus Christi';\n  return lista;\n}\n\n// Retorna o motivo de a clínica estar fechada no dia, ou null se abre.\nfunction motivoFechado(dia) {\n  if (dia.weekday === 6) return 'sábado (a clínica não atende)';\n  if (dia.weekday === 7) return 'domingo (a clínica não atende)';\n  const nome = feriados(dia.year)[dia.toFormat('LL-dd')];\n  if (nome) return `feriado: ${nome}`;\n  return null;\n}\n\nfunction porExtenso(dt) {\n  return dt.setZone(TZ).setLocale('pt-BR').toFormat(\"cccc, dd 'de' LLLL 'de' yyyy\");\n}\n\nfunction horaCurta(dt) {\n  const t = dt.setZone(TZ);\n  return t.minute === 0 ? `${t.hour}h` : `${t.hour}h${t.toFormat('mm')}`;\n}\n\n// Converte um evento do Google Calendar em intervalo {ini, fim} (Luxon).\nfunction intervaloDoEvento(ev) {\n  if (ev.start && ev.start.date) {\n    return {\n      ini: DateTime.fromISO(ev.start.date, { zone: TZ }),\n      fim: DateTime.fromISO(ev.end.date, { zone: TZ }),\n    };\n  }\n  return {\n    ini: DateTime.fromISO(ev.start.dateTime).setZone(TZ),\n    fim: DateTime.fromISO(ev.end.dateTime).setZone(TZ),\n  };\n}\n\n// Só eventos reais que ocupam a agenda (ignora itens vazios do alwaysOutputData).\nfunction eventosQueOcupam(itens) {\n  return itens\n    .map((i) => i.json)\n    .filter((e) => e && e.id && e.start && e.status !== 'cancelled' && e.transparency !== 'transparent');\n}\n\nfunction chatIdDoEvento(ev) {\n  const m = String(ev.description || '').match(RE_CHAT_ID);\n  return m ? m[1] : null;\n}\n\n// ----- lógica deste nó -----\nconst e = $input.first().json;\nconst nome = String(e.nome ?? '').replace(/\\s+/g, ' ').trim().slice(0, 60);\nconst chatId = String(e.chat_id ?? '').trim();\nconst bruto = String(e.inicio ?? '').trim().slice(0, 16);\nlet ini = DateTime.fromFormat(bruto, \"yyyy-MM-dd'T'HH:mm\", { zone: TZ });\nconst agora = DateTime.now().setZone(TZ);\nlet motivo = null;\n\nif (!nome) motivo = 'Falta o nome do paciente. Pergunte o nome antes de marcar.';\nelse if (!/^-?\\d+$/.test(chatId)) motivo = 'Não identifiquei o chat do paciente.';\nelse if (!ini.isValid) motivo = 'Horário em formato inválido. Use AAAA-MM-DDTHH:mm, ex.: 2026-12-18T09:30.';\nelse {\n  const fechado = motivoFechado(ini.startOf('day'));\n  if (fechado) motivo = `A clínica não atende nesse dia (${fechado}).`;\n  else if (!HORARIOS.includes(ini.toFormat('HH:mm'))) motivo = 'Horário fora do expediente (seg. a sex., 9h às 18h, pausa 12h às 13h, inícios de 30 em 30 min).';\n  else if (ini < agora.plus({ minutes: ANTECEDENCIA_MIN })) motivo = 'Esse horário já passou ou está muito próximo.';\n  else if (ini > agora.plus({ days: LIMITE_DIAS })) motivo = `A agenda abre só até ${LIMITE_DIAS} dias à frente.`;\n}\n\nif (!ini.isValid) ini = agora.startOf('hour');\nconst fim = ini.plus({ minutes: DURACAO_MIN });\nreturn [{\n  json: {\n    nome,\n    chat_id: chatId,\n    motivo,\n    inicio: ini.toISO({ suppressMilliseconds: true }),\n    fim: fim.toISO({ suppressMilliseconds: true }),\n    inicio_local: ini.toFormat(\"yyyy-MM-dd'T'HH:mm\"),\n    inicio_por_extenso: `${porExtenso(ini)}, às ${horaCurta(ini)}`,\n  },\n}];\n"
+      },
+      "id": "d28bee6b-93e6-4ce4-ab1a-4417da1ecf2e",
+      "name": "Validar pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $json.inicio }}",
+          "timeMax": "={{ $json.fim }}",
+          "singleEvents": true
+        }
+      },
+      "id": "f0a48d03-0d69-417d-a9cc-5439fd0b2412",
+      "name": "Conflitos no horário",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Regras de agenda compartilhadas pelos nós Code dos workflows.\n// O gerador cola este texto no início de cada nó Code que precisa dele.\n// Depende de `DateTime` (Luxon), disponível nos nós Code do n8n.\n\nconst TZ = 'America/Sao_Paulo';\nconst HORARIOS = [\n  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',\n  '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',\n  '16:00', '16:30', '17:00', '17:30',\n];\nconst DURACAO_MIN = 30;\nconst ANTECEDENCIA_MIN = 60; // não oferece horários a menos de 1h de agora\nconst LIMITE_DIAS = 90;      // não agenda além de 90 dias\nconst RE_CHAT_ID = /chat_id:\\s*(-?\\d+)/;\n\nfunction pascoa(ano) {\n  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;\n  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);\n  const g = Math.floor((b - f + 1) / 3);\n  const h = (19 * a + b - d - g + 15) % 30;\n  const i = Math.floor(c / 4), k = c % 4;\n  const l = (32 + 2 * e + 2 * i - h - k) % 7;\n  const m = Math.floor((a + 11 * h + 22 * l) / 451);\n  const mes = Math.floor((h + l - 7 * m + 114) / 31);\n  const dia = ((h + l - 7 * m + 114) % 31) + 1;\n  return DateTime.fromObject({ year: ano, month: mes, day: dia }, { zone: TZ });\n}\n\nfunction feriados(ano) {\n  const lista = {\n    '01-01': 'Confraternização Universal',\n    '04-21': 'Tiradentes',\n    '05-01': 'Dia do Trabalho',\n    '09-07': 'Independência do Brasil',\n    '10-12': 'Nossa Senhora Aparecida',\n    '11-02': 'Finados',\n    '11-15': 'Proclamação da República',\n    '11-20': 'Dia da Consciência Negra',\n    '12-25': 'Natal',\n  };\n  const p = pascoa(ano);\n  lista[p.minus({ days: 48 }).toFormat('LL-dd')] = 'Carnaval';\n  lista[p.minus({ days: 47 }).toFormat('LL-dd')] = 'Carnaval';\n  lista[p.minus({ days: 2 }).toFormat('LL-dd')] = 'Sexta-feira Santa';\n  lista[p.plus({ days: 60 }).toFormat('LL-dd')] = 'Corpus Christi';\n  return lista;\n}\n\n// Retorna o motivo de a clínica estar fechada no dia, ou null se abre.\nfunction motivoFechado(dia) {\n  if (dia.weekday === 6) return 'sábado (a clínica não atende)';\n  if (dia.weekday === 7) return 'domingo (a clínica não atende)';\n  const nome = feriados(dia.year)[dia.toFormat('LL-dd')];\n  if (nome) return `feriado: ${nome}`;\n  return null;\n}\n\nfunction porExtenso(dt) {\n  return dt.setZone(TZ).setLocale('pt-BR').toFormat(\"cccc, dd 'de' LLLL 'de' yyyy\");\n}\n\nfunction horaCurta(dt) {\n  const t = dt.setZone(TZ);\n  return t.minute === 0 ? `${t.hour}h` : `${t.hour}h${t.toFormat('mm')}`;\n}\n\n// Converte um evento do Google Calendar em intervalo {ini, fim} (Luxon).\nfunction intervaloDoEvento(ev) {\n  if (ev.start && ev.start.date) {\n    return {\n      ini: DateTime.fromISO(ev.start.date, { zone: TZ }),\n      fim: DateTime.fromISO(ev.end.date, { zone: TZ }),\n    };\n  }\n  return {\n    ini: DateTime.fromISO(ev.start.dateTime).setZone(TZ),\n    fim: DateTime.fromISO(ev.end.dateTime).setZone(TZ),\n  };\n}\n\n// Só eventos reais que ocupam a agenda (ignora itens vazios do alwaysOutputData).\nfunction eventosQueOcupam(itens) {\n  return itens\n    .map((i) => i.json)\n    .filter((e) => e && e.id && e.start && e.status !== 'cancelled' && e.transparency !== 'transparent');\n}\n\nfunction chatIdDoEvento(ev) {\n  const m = String(ev.description || '').match(RE_CHAT_ID);\n  return m ? m[1] : null;\n}\n\n// ----- lógica deste nó -----\nconst pedido = $('Validar pedido').first().json;\nconst conflitos = eventosQueOcupam($input.all());\nlet motivo = pedido.motivo;\nif (!motivo && conflitos.length) {\n  motivo = 'Esse horário já está ocupado. Chame consultar_horarios de novo e ofereça outro horário.';\n}\nreturn [{ json: { ...pedido, pode_marcar: !motivo, motivo } }];\n"
+      },
+      "id": "86c2cbac-eab4-48e6-a367-bd891edaa505",
+      "name": "Decidir marcação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0d608c8d-96f6-4afb-a19b-d0eff5ac060f",
+              "leftValue": "={{ $json.pode_marcar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7c181fd5-8b22-420e-aca5-926af5ce81c7",
+      "name": "Pode marcar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "start": "={{ $json.inicio }}",
+        "end": "={{ $json.fim }}",
+        "additionalFields": {
+          "summary": "=Avaliação - {{ $json.nome }}",
+          "description": "=chat_id: {{ $json.chat_id }}\nOrigem: assistente Aurora (Telegram)\nPaciente fictício (demonstração)"
+        }
+      },
+      "id": "134e6e95-f03c-424e-a365-efd49744378c",
+      "name": "Criar evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dc78f79e-a37c-4d7b-a33c-81f9b424325e",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "9273f0c0-f2fc-4bd4-abaf-a40e4edb08a2",
+              "name": "id_evento",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2bb58b5a-557d-4e11-ae12-e874c27d8027",
+              "name": "inicio",
+              "value": "={{ $('Decidir marcação').first().json.inicio_local }}",
+              "type": "string"
+            },
+            {
+              "id": "dc08c636-5244-4edc-a093-e5261fc9a9a8",
+              "name": "inicio_por_extenso",
+              "value": "={{ $('Decidir marcação').first().json.inicio_por_extenso }}",
+              "type": "string"
+            },
+            {
+              "id": "8fc031c3-33af-4867-ad87-5f4a07b941f9",
+              "name": "mensagem",
+              "value": "Avaliação marcada na agenda.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e92b70f5-397e-43bb-a952-4fd0a5252918",
+      "name": "Consulta marcada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e5b9408-2400-4976-a5ba-a82611bc0e63",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "d30e054f-9a24-4da5-a0d2-ed23dc74e7c2",
+              "name": "motivo",
+              "value": "={{ $json.motivo }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "57d7adbc-8bc4-4dcc-a3da-0be1577c445b",
+      "name": "Não foi possível marcar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Pedido de marcação": {
+      "main": [
+        [
+          {
+            "node": "Validar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar pedido": {
+      "main": [
+        [
+          {
+            "node": "Conflitos no horário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conflitos no horário": {
+      "main": [
+        [
+          {
+            "node": "Decidir marcação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir marcação": {
+      "main": [
+        [
+          {
+            "node": "Pode marcar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pode marcar?": {
+      "main": [
+        [
+          {
+            "node": "Criar evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Não foi possível marcar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar evento": {
+      "main": [
+        [
+          {
+            "node": "Consulta marcada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

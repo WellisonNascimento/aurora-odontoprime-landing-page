@@ -1,0 +1,356 @@
+{
+  "id": "auroraConfirm003",
+  "name": "Aurora | 03 Resposta aos botões",
+  "description": "Chamado pelo workflow 01 quando o paciente clica em Confirmar/Cancelar no lembrete.",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "callback_id",
+              "type": "string"
+            },
+            {
+              "name": "chat_id",
+              "type": "string"
+            },
+            {
+              "name": "message_id",
+              "type": "string"
+            },
+            {
+              "name": "dados",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "415a6e68-31c8-4a04-a71d-2737d91f0693",
+      "name": "Clique recebido",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $input.first().json;\nconst partes = String(c.dados || '').split(':');\nconst acao = partes.shift();\nconst idEvento = partes.join(':');\nconst valido = ['confirmar', 'cancelar'].includes(acao) && /^[A-Za-z0-9_-]+$/.test(idEvento);\nreturn [{\n  json: {\n    acao: valido ? acao : 'invalida',\n    id_evento: valido ? idEvento : 'invalido',\n    chat_id: String(c.chat_id || ''),\n  },\n}];\n"
+      },
+      "id": "a9149d2b-15c6-4905-a735-2ac864b4abba",
+      "name": "Interpretar clique",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $json.id_evento }}",
+        "options": {}
+      },
+      "id": "251e8144-12bc-4c70-ab77-ebc4b6270226",
+      "name": "Buscar evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Regras de agenda compartilhadas pelos nós Code dos workflows.\n// O gerador cola este texto no início de cada nó Code que precisa dele.\n// Depende de `DateTime` (Luxon), disponível nos nós Code do n8n.\n\nconst TZ = 'America/Sao_Paulo';\nconst HORARIOS = [\n  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',\n  '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',\n  '16:00', '16:30', '17:00', '17:30',\n];\nconst DURACAO_MIN = 30;\nconst ANTECEDENCIA_MIN = 60; // não oferece horários a menos de 1h de agora\nconst LIMITE_DIAS = 90;      // não agenda além de 90 dias\nconst RE_CHAT_ID = /chat_id:\\s*(-?\\d+)/;\n\nfunction pascoa(ano) {\n  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;\n  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);\n  const g = Math.floor((b - f + 1) / 3);\n  const h = (19 * a + b - d - g + 15) % 30;\n  const i = Math.floor(c / 4), k = c % 4;\n  const l = (32 + 2 * e + 2 * i - h - k) % 7;\n  const m = Math.floor((a + 11 * h + 22 * l) / 451);\n  const mes = Math.floor((h + l - 7 * m + 114) / 31);\n  const dia = ((h + l - 7 * m + 114) % 31) + 1;\n  return DateTime.fromObject({ year: ano, month: mes, day: dia }, { zone: TZ });\n}\n\nfunction feriados(ano) {\n  const lista = {\n    '01-01': 'Confraternização Universal',\n    '04-21': 'Tiradentes',\n    '05-01': 'Dia do Trabalho',\n    '09-07': 'Independência do Brasil',\n    '10-12': 'Nossa Senhora Aparecida',\n    '11-02': 'Finados',\n    '11-15': 'Proclamação da República',\n    '11-20': 'Dia da Consciência Negra',\n    '12-25': 'Natal',\n  };\n  const p = pascoa(ano);\n  lista[p.minus({ days: 48 }).toFormat('LL-dd')] = 'Carnaval';\n  lista[p.minus({ days: 47 }).toFormat('LL-dd')] = 'Carnaval';\n  lista[p.minus({ days: 2 }).toFormat('LL-dd')] = 'Sexta-feira Santa';\n  lista[p.plus({ days: 60 }).toFormat('LL-dd')] = 'Corpus Christi';\n  return lista;\n}\n\n// Retorna o motivo de a clínica estar fechada no dia, ou null se abre.\nfunction motivoFechado(dia) {\n  if (dia.weekday === 6) return 'sábado (a clínica não atende)';\n  if (dia.weekday === 7) return 'domingo (a clínica não atende)';\n  const nome = feriados(dia.year)[dia.toFormat('LL-dd')];\n  if (nome) return `feriado: ${nome}`;\n  return null;\n}\n\nfunction porExtenso(dt) {\n  return dt.setZone(TZ).setLocale('pt-BR').toFormat(\"cccc, dd 'de' LLLL 'de' yyyy\");\n}\n\nfunction horaCurta(dt) {\n  const t = dt.setZone(TZ);\n  return t.minute === 0 ? `${t.hour}h` : `${t.hour}h${t.toFormat('mm')}`;\n}\n\n// Converte um evento do Google Calendar em intervalo {ini, fim} (Luxon).\nfunction intervaloDoEvento(ev) {\n  if (ev.start && ev.start.date) {\n    return {\n      ini: DateTime.fromISO(ev.start.date, { zone: TZ }),\n      fim: DateTime.fromISO(ev.end.date, { zone: TZ }),\n    };\n  }\n  return {\n    ini: DateTime.fromISO(ev.start.dateTime).setZone(TZ),\n    fim: DateTime.fromISO(ev.end.dateTime).setZone(TZ),\n  };\n}\n\n// Só eventos reais que ocupam a agenda (ignora itens vazios do alwaysOutputData).\nfunction eventosQueOcupam(itens) {\n  return itens\n    .map((i) => i.json)\n    .filter((e) => e && e.id && e.start && e.status !== 'cancelled' && e.transparency !== 'transparent');\n}\n\nfunction chatIdDoEvento(ev) {\n  const m = String(ev.description || '').match(RE_CHAT_ID);\n  return m ? m[1] : null;\n}\n\n// ----- lógica deste nó -----\nconst RECEPCAO_TXT = '(65) 99917-3260';\nconst clique = $('Interpretar clique').first().json;\nconst ev = $input.first().json;\nconst naoAchei = {\n  acao_final: 'nao_encontrada',\n  texto_alerta: 'Não encontrei essa consulta.',\n  texto_mensagem: `Não encontrei essa consulta. Ela pode já ter sido cancelada ou remarcada. Se precisar, fale com a recepção: ${RECEPCAO_TXT}.`,\n};\nif (!ev || !ev.id || ev.status === 'cancelled' || !ev.start) return [{ json: { ...clique, ...naoAchei } }];\nif (chatIdDoEvento(ev) !== clique.chat_id) return [{ json: { ...clique, ...naoAchei } }];\n\nconst { ini } = intervaloDoEvento(ev);\nconst quando = `${ini.setLocale('pt-BR').toFormat(\"cccc, dd/LL\")}, às ${horaCurta(ini)}`;\nif (ini < DateTime.now().setZone(TZ)) {\n  return [{ json: { ...clique, ...naoAchei, texto_mensagem: `Essa consulta (${quando}) já passou. Se precisar, fale com a recepção: ${RECEPCAO_TXT}.` } }];\n}\n\nconst titulo = ev.summary || 'Avaliação';\nconst jaConfirmada = /\\[confirmada\\]/i.test(titulo);\nif (clique.acao === 'confirmar') {\n  return [{\n    json: {\n      ...clique,\n      acao_final: jaConfirmada ? 'ja_confirmada' : 'confirmar',\n      novo_titulo: `${titulo} [confirmada]`,\n      texto_alerta: 'Consulta confirmada!',\n      texto_mensagem: `Prontinho, sua avaliação de ${quando} está confirmada. Até lá!`,\n    },\n  }];\n}\nif (clique.acao === 'cancelar') {\n  return [{\n    json: {\n      ...clique,\n      acao_final: 'cancelar',\n      texto_alerta: 'Consulta cancelada.',\n      texto_mensagem: `Tudo certo, cancelamos sua avaliação de ${quando}. Quando quiser remarcar, é só me chamar por aqui.`,\n    },\n  }];\n}\nreturn [{ json: { ...clique, ...naoAchei } }];\n"
+      },
+      "id": "069b3a2f-f1ac-45a8-a133-01b291f22df4",
+      "name": "Decidir",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2ed178a7-2898-4c1f-a488-c1e2d894658b",
+                    "leftValue": "={{ $json.acao_final }}",
+                    "rightValue": "confirmar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirmar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7d2321bf-83a8-4f0a-a8e5-aa420b74d9a2",
+                    "leftValue": "={{ $json.acao_final }}",
+                    "rightValue": "cancelar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancelar"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "outros"
+        }
+      },
+      "id": "97f4e05e-928d-4283-a5f5-a34fb465b113",
+      "name": "Ação",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $json.id_evento }}",
+        "updateFields": {
+          "summary": "={{ $json.novo_titulo }}"
+        }
+      },
+      "id": "44f82126-b0da-4f10-a924-2086be40ebe9",
+      "name": "Marcar como confirmada",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $json.id_evento }}",
+        "options": {
+          "sendUpdates": "none"
+        }
+      },
+      "id": "9fe7fa81-2c22-4053-a26d-d6f082e3b1be",
+      "name": "Apagar da agenda",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $('Clique recebido').first().json.callback_id }}",
+        "additionalFields": {
+          "text": "={{ $('Decidir').isExecuted ? $('Decidir').first().json.texto_alerta : 'Não encontrei essa consulta.' }}"
+        }
+      },
+      "id": "dbc01dc2-f7a7-442a-a1ff-a5d00da10c99",
+      "name": "Responder clique",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1340,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "messageType": "message",
+        "chatId": "={{ $('Clique recebido').first().json.chat_id }}",
+        "messageId": "={{ $('Clique recebido').first().json.message_id }}",
+        "text": "={{ $('Decidir').isExecuted ? $('Decidir').first().json.texto_mensagem : 'Não encontrei essa consulta. Ela pode já ter sido cancelada ou remarcada. Se precisar, fale com a recepção: (65) 99917-3260.' }}",
+        "additionalFields": {}
+      },
+      "id": "6d13d696-5725-43f0-a500-59092240ba96",
+      "name": "Atualizar mensagem",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1560,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Clique recebido": {
+      "main": [
+        [
+          {
+            "node": "Interpretar clique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar clique": {
+      "main": [
+        [
+          {
+            "node": "Buscar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar evento": {
+      "main": [
+        [
+          {
+            "node": "Decidir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder clique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir": {
+      "main": [
+        [
+          {
+            "node": "Ação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ação": {
+      "main": [
+        [
+          {
+            "node": "Marcar como confirmada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apagar da agenda",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder clique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar como confirmada": {
+      "main": [
+        [
+          {
+            "node": "Responder clique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apagar da agenda": {
+      "main": [
+        [
+          {
+            "node": "Responder clique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder clique": {
+      "main": [
+        [
+          {
+            "node": "Atualizar mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

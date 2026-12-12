@@ -1,0 +1,15 @@
+{
+  "name": "aurora-assistente",
+  "private": true,
+  "type": "module",
+  "description": "Assistente de agendamento da Aurora OdontoPrime (n8n + Telegram + Gemini). Scripts auxiliares; o n8n roda no Docker.",
+  "scripts": {
+    "gerar": "node scripts/gerar-workflows.mjs",
+    "validar": "node scripts/validar-workflows.mjs",
+    "testar": "node scripts/testar-agenda.mjs",
+    "checar": "npm run gerar && npm run validar && npm run testar"
+  },
+  "devDependencies": {
+    "luxon": "^3.5.0"
+  }
+}

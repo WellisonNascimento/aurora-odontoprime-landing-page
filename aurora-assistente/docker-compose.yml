@@ -1,0 +1,38 @@
+# Aurora OdontoPrime – assistente de agendamento (n8n local)
+# Uso: copie .env.example para .env, preencha e rode `docker compose up -d`.
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: aurora-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      # Fuso horário do container e dos workflows
+      - TZ=America/Sao_Paulo
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      # URL pública HTTPS (túnel) usada para registrar o webhook do Telegram
+      - WEBHOOK_URL=${WEBHOOK_URL}
+      # Nome novo da mesma variável (n8n 3.x); mantidos os dois por compatibilidade
+      - N8N_WEBHOOK_URL=${WEBHOOK_URL}
+      # O editor e o retorno do login Google continuam em localhost
+      - N8N_EDITOR_BASE_URL=http://localhost:5678
+      # O n8n fica atrás do túnel (cloudflared/ngrok)
+      - N8N_PROXY_HOPS=1
+      # Editor acessado via http://localhost (sem HTTPS local)
+      - N8N_SECURE_COOKIE=false
+      # ID da agenda "Clínica Teste", lido pelos nós do Google Calendar
+      - GOOGLE_CALENDAR_ID=${GOOGLE_CALENDAR_ID}
+      # Permite que os workflows leiam GOOGLE_CALENDAR_ID via $env
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_DIAGNOSTICS_ENABLED=false
+      # Para investigar problemas: N8N_LOG_LEVEL=debug docker compose up -d
+      - N8N_LOG_LEVEL=${N8N_LOG_LEVEL:-info}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      # Workflows deste projeto, para importar pela linha de comando
+      - ./workflows:/workflows:ro
+
+volumes:
+  n8n_data:
