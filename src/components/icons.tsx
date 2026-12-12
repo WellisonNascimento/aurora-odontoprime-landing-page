@@ -106,3 +106,17 @@ export function SparkIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function TelegramIcon({ className }: IconProps) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M20.5 4.5 3.8 11c-.9.4-.9 1.6.1 1.9l4.2 1.3 1.6 5c.3.8 1.3 1 1.9.4l2.3-2.2 4.3 3.2c.7.5 1.7.1 1.9-.8l2.7-13c.2-1-.8-1.8-1.7-1.4Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="m8.1 14.2 8.4-6.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}

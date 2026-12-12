@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { pexelsSrc, stats } from "../data/content";
-import { ArrowIcon } from "./icons";
+import { pexelsSrc, stats, TELEGRAM_BOT_URL } from "../data/content";
+import { ArrowIcon, TelegramIcon } from "./icons";
 
 const SEGMENTS = 30;
 
@@ -73,12 +73,21 @@ export function Hero({ onBook }: { onBook: () => void }) {
               Odontologia de alta precisão, com escuta atenta e um plano pensado para você, do primeiro encontro ao
               acompanhamento.
             </p>
-            <button className="blue-button" type="button" onClick={onBook}>
-              Agendar uma avaliação
-              <span className="blue-button__icon" aria-hidden="true">
-                <ArrowIcon diagonal />
-              </span>
-            </button>
+            <div className="hero-actions">
+              <button className="blue-button" type="button" onClick={onBook}>
+                Agendar uma avaliação
+                <span className="blue-button__icon" aria-hidden="true">
+                  <ArrowIcon diagonal />
+                </span>
+              </button>
+              <a className="outline-button" href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer">
+                Agendar pelo Telegram
+                <span className="visually-hidden"> (abre em nova aba)</span>
+                <span className="outline-button__icon" aria-hidden="true">
+                  <TelegramIcon />
+                </span>
+              </a>
+            </div>
           </div>
 
           <div className="hero-bottom">

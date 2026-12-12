@@ -1,9 +1,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { clinic, galleryIds, LGPD_URL, navLinks, pexelsSrc, treatments } from "../data/content";
+import { clinic, galleryIds, LGPD_URL, navLinks, pexelsSrc, TELEGRAM_BOT_URL, treatments } from "../data/content";
 import { useScrolledPast } from "../hooks/useScrollPosition";
 import type { Interest } from "../lib/validation";
 import { BrandLockup } from "./Header";
-import { ArrowIcon, ShieldIcon, Tooth3D } from "./icons";
+import { ArrowIcon, ShieldIcon, TelegramIcon, Tooth3D } from "./icons";
 
 /** Avatares nas duas órbitas: ângulo inicial em graus. */
 const inner = [20, 110, 200, 290];
@@ -78,6 +78,13 @@ export function Footer({ onBook }: { onBook: (interest?: Interest) => void }) {
                 <ArrowIcon diagonal />
               </span>
             </button>
+            <a className="outline-button" href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer">
+              Agendar pelo Telegram
+              <span className="visually-hidden"> (abre em nova aba)</span>
+              <span className="outline-button__icon" aria-hidden="true">
+                <TelegramIcon />
+              </span>
+            </a>
           </div>
         </div>
 

@@ -116,6 +116,9 @@ export const galleryIds = [5355723, 6627575, 32852534, 28407749] as const;
 
 export const LGPD_URL = "https://www.gov.br/anpd/pt-br";
 
+/** Assistente de agendamento no Telegram (projeto em aurora-assistente/). */
+export const TELEGRAM_BOT_URL = "https://t.me/aurora_odontoprime_teste_bot";
+
 export const SITE_URL = "https://wellisonnascimento.github.io/aurora-odontoprime-landing-page/";
 
 export type ClinicAddress = {

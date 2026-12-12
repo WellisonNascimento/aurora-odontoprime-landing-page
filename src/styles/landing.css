@@ -465,6 +465,12 @@
   animation-delay: 700ms;
 }
 
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .hero h1 {
   font-size: clamp(2.3rem, 1.4rem + 3.6vw, 4.3rem);
   font-weight: 600;
